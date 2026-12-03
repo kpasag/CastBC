@@ -5,7 +5,7 @@ import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 
 @Composable
-fun SettingScreen() {
+fun SettingsScreen() {
     Log.d("*** Settings", "composed");
     Text("Settings");
 }

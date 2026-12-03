@@ -2,12 +2,15 @@ package com.example.castbc
 
 import androidx.compose.foundation.layout.padding
 import androidx.compose.material.icons.Icons
+import androidx.compose.material.icons.automirrored.filled.ArrowBack
 import androidx.compose.material.icons.automirrored.filled.List
 import androidx.compose.material.icons.filled.Info
 import androidx.compose.material.icons.filled.Place
+import androidx.compose.material.icons.filled.Settings
 import androidx.compose.material.icons.filled.Star
 import androidx.compose.material3.ExperimentalMaterial3Api
 import androidx.compose.material3.Icon
+import androidx.compose.material3.IconButton
 import androidx.compose.material3.NavigationBar
 import androidx.compose.material3.NavigationBarItem
 import androidx.compose.material3.Scaffold
@@ -24,7 +27,7 @@ import androidx.navigation.compose.rememberNavController
 import com.example.castbc.ui.screens.CatchesScreen
 import com.example.castbc.ui.screens.LearnScreen
 import com.example.castbc.ui.screens.MapScreen
-import com.example.castbc.ui.screens.SettingScreen
+import com.example.castbc.ui.screens.SettingsScreen
 import com.example.castbc.ui.screens.SpotsScreen
 
 data class BottomTab(val route: String, val label: String, val icon: ImageVector);
@@ -44,7 +47,23 @@ fun CastBcApp() {
     val currentRoute = backStackEntry?.destination?.route;
 
     Scaffold(
-        topBar = { TopAppBar(title = { Text("CastBC") }) },
+        topBar = { TopAppBar(
+            title = { Text("CastBC") },
+            navigationIcon = {
+                if (currentRoute == "settings") {
+                    IconButton(onClick = { navController.popBackStack() }) {
+                        Icon(Icons.AutoMirrored.Filled.ArrowBack, contentDescription = "Back")
+                    }
+                }
+            },
+            actions = {
+                if (currentRoute != "settings") {
+                    IconButton(onClick = { navController.navigate("settings")}) {
+                        Icon(Icons.Filled.Settings, contentDescription = "Settings")
+                    }
+                }
+            }
+        ) },
         bottomBar = {
             NavigationBar {
                 bottomTabs.forEach { tab ->
@@ -72,7 +91,7 @@ fun CastBcApp() {
             composable("spots") { SpotsScreen() }
             composable("catches") { CatchesScreen() }
             composable("learn") { LearnScreen() }
-            composable("settings") { SettingScreen() }
+            composable("settings") { SettingsScreen() }
         }
 
     }
