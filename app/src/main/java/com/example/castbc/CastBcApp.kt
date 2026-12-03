@@ -21,7 +21,9 @@ import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.vector.ImageVector
+import androidx.navigation.NavType
 import androidx.navigation.compose.NavHost
+import androidx.navigation.navArgument
 import androidx.navigation.compose.composable
 import androidx.navigation.compose.currentBackStackEntryAsState
 import androidx.navigation.compose.rememberNavController
@@ -30,6 +32,7 @@ import com.example.castbc.ui.screens.CatchesScreen
 import com.example.castbc.ui.screens.LearnScreen
 import com.example.castbc.ui.screens.MapScreen
 import com.example.castbc.ui.screens.SettingsScreen
+import com.example.castbc.ui.screens.SpotDetailScreen
 import com.example.castbc.ui.screens.SpotsScreen
 
 data class BottomTab(val route: String, val label: String, val icon: ImageVector);
@@ -47,19 +50,20 @@ fun CastBcApp() {
     val navController = rememberNavController();
     val backStackEntry by navController.currentBackStackEntryAsState();
     val currentRoute = backStackEntry?.destination?.route;
+    val isTabRoute = bottomTabs.any { it.route == currentRoute }
 
     Scaffold(
         topBar = { TopAppBar(
             title = { Text("CastBC") },
             navigationIcon = {
-                if (currentRoute == "settings") {
+                if (!isTabRoute) {
                     IconButton(onClick = { navController.popBackStack() }) {
                         Icon(Icons.AutoMirrored.Filled.ArrowBack, contentDescription = "Back")
                     }
                 }
             },
             actions = {
-                if (currentRoute != "settings") {
+                if (isTabRoute) {
                     IconButton(onClick = { navController.navigate("settings")}) {
                         Icon(Icons.Filled.Settings, contentDescription = "Settings")
                     }
@@ -93,8 +97,16 @@ fun CastBcApp() {
             composable("spots") {
                 SpotsScreen(
                     spots = sampleSpots,
-                    onSpotClick = { id -> Log.d("*** CastBcApp", "clicked spot $id")}
+                    onSpotClick = { id -> navController.navigate("spot/$id") }
                 ) }
+            composable(
+                route = "spot/{spotId}",
+                arguments = listOf(navArgument("spotId") { type = NavType.IntType })
+            ) { entry ->
+                val spotId = entry.arguments?.getInt("spotId") ?: 0
+                Log.d("*** CastBcApp", "opening spot $spotId")
+                SpotDetailScreen(spot = sampleSpots.find { it.id == spotId })
+            }
             composable("catches") { CatchesScreen() }
             composable("learn") { LearnScreen() }
             composable("settings") { SettingsScreen() }
