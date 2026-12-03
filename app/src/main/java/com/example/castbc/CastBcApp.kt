@@ -1,5 +1,6 @@
 package com.example.castbc
 
+import android.util.Log
 import androidx.compose.foundation.layout.padding
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.automirrored.filled.ArrowBack
@@ -24,6 +25,7 @@ import androidx.navigation.compose.NavHost
 import androidx.navigation.compose.composable
 import androidx.navigation.compose.currentBackStackEntryAsState
 import androidx.navigation.compose.rememberNavController
+import com.example.castbc.data.sampleSpots
 import com.example.castbc.ui.screens.CatchesScreen
 import com.example.castbc.ui.screens.LearnScreen
 import com.example.castbc.ui.screens.MapScreen
@@ -88,7 +90,11 @@ fun CastBcApp() {
             modifier = Modifier.padding(innerPadding)
         ) {
             composable("map") { MapScreen()}
-            composable("spots") { SpotsScreen() }
+            composable("spots") {
+                SpotsScreen(
+                    spots = sampleSpots,
+                    onSpotClick = { id -> Log.d("*** CastBcApp", "clicked spot $id")}
+                ) }
             composable("catches") { CatchesScreen() }
             composable("learn") { LearnScreen() }
             composable("settings") { SettingsScreen() }
