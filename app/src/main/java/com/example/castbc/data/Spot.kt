@@ -1,7 +1,11 @@
 package com.example.castbc.data
 
+import androidx.room.Entity
+import androidx.room.PrimaryKey
+
+@Entity(tableName = "spots")
 data class Spot(
-    val id: Int,
+    @PrimaryKey(autoGenerate = true) val id: Int = 0,
     val name: String,
     val waterBodyType: WaterBodyType,
     val waterType: WaterType,
