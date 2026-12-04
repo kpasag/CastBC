@@ -14,6 +14,7 @@ import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.OutlinedTextField
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableIntStateOf
 import androidx.compose.runtime.mutableStateOf
@@ -46,7 +47,17 @@ fun CatchFormScreen(
     var wasReleased by remember { mutableStateOf(false) }
     var errorMessage by remember { mutableStateOf<String?>(null) }
 
-    // ===== TODO (you) 1: LaunchedEffect(initialCatch) that fills the fields when editing =====
+    LaunchedEffect(initialCatch) {
+        if (initialCatch != null) {
+            species = initialCatch.species
+            spotId = initialCatch.spotId
+            method = initialCatch.method
+            wasReleased = initialCatch.wasReleased
+            notes = initialCatch.notes
+            lengthText = initialCatch.lengthCm.toString()
+            weightText = if (initialCatch.weightKg == 0.0) "" else initialCatch.weightKg.toString()
+        }
+    }
 
     Column(
         modifier = Modifier
@@ -100,12 +111,11 @@ fun CatchFormScreen(
             Text(message, color = MaterialTheme.colorScheme.error)
         }
 
-        // ===== TODO (you) 4: Save Button: validate with CatchValidator, call onSave, clear if new =====
         Button(
             onClick = {
                 val error = CatchValidator.validate(species, spotId, lengthText, weightText)
                 if ( error == null) {
-                    errorMessage = null;
+                    errorMessage = null
                     onSave(
                         CatchLog(
                             id = initialCatch?.id ?: 0,
@@ -131,9 +141,11 @@ fun CatchFormScreen(
                 } else {
                     errorMessage = error
                 }
-            }
+            },
+            modifier = Modifier.fillMaxWidth().padding(top = 16.dp)
+
         ) {
-            Text("Saved")
+            Text("Save")
         }
     }
 }
