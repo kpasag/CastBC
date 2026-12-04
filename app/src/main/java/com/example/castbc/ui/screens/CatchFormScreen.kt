@@ -27,6 +27,7 @@ import androidx.compose.ui.unit.dp
 import com.example.castbc.data.CatchLog
 import com.example.castbc.data.Spot
 import com.example.castbc.logic.CatchValidator
+import com.example.castbc.logic.LengthUnits
 import com.example.castbc.ui.components.SpeciesRadioList
 import com.example.castbc.ui.components.SpotPicker
 
@@ -34,11 +35,13 @@ import com.example.castbc.ui.components.SpotPicker
 fun CatchFormScreen(
     initialCatch: CatchLog?,
     spots: List<Spot>,
-    onSave: (CatchLog) -> Unit
+    onSave: (CatchLog) -> Unit,
+    initialSpotId: Int = 0,
+    lengthUnit: String = LengthUnits.CM
 ) {
     Log.d("*** CatchFormScreen", "composed, editing = ${initialCatch?.id}")
 
-    var spotId by remember { mutableIntStateOf(0) }
+    var spotId by remember { mutableIntStateOf(initialSpotId) }
     var species by remember { mutableStateOf("") }
     var lengthText by remember { mutableStateOf("") }
     var weightText by remember { mutableStateOf("") }
@@ -46,6 +49,7 @@ fun CatchFormScreen(
     var notes by remember { mutableStateOf("") }
     var wasReleased by remember { mutableStateOf(false) }
     var errorMessage by remember { mutableStateOf<String?>(null) }
+    var isSaved by remember { mutableStateOf(false) }
 
     LaunchedEffect(initialCatch) {
         if (initialCatch != null) {
@@ -54,7 +58,7 @@ fun CatchFormScreen(
             method = initialCatch.method
             wasReleased = initialCatch.wasReleased
             notes = initialCatch.notes
-            lengthText = initialCatch.lengthCm.toString()
+            lengthText = LengthUnits.formatNumber(initialCatch.lengthCm, lengthUnit)
             weightText = if (initialCatch.weightKg == 0.0) "" else initialCatch.weightKg.toString()
         }
     }
@@ -71,7 +75,7 @@ fun CatchFormScreen(
         OutlinedTextField(
             value = lengthText,
             onValueChange = {lengthText = it},
-            label = { Text("Length (cm)")},
+            label = { Text("Length ($lengthUnit)")},
             singleLine = true,
             keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Decimal),
             modifier = Modifier.fillMaxWidth()
@@ -111,15 +115,22 @@ fun CatchFormScreen(
             Text(message, color = MaterialTheme.colorScheme.error)
         }
 
+        if (isSaved) {
+            Text("Catch saved. Log another or press back.", color = MaterialTheme.colorScheme.primary)
+        }
+
         Button(
             onClick = {
-                val error = CatchValidator.validate(species, spotId, lengthText, weightText)
+                val enteredLength = lengthText.toDoubleOrNull()
+                val lengthCmText = enteredLength?.let { LengthUnits.toCm(it, lengthUnit).toString() } ?: lengthText
+                val error = CatchValidator.validate(species, spotId, lengthCmText, weightText)
+                isSaved = false
                 if ( error == null) {
                     errorMessage = null
                     onSave(
                         CatchLog(
                             id = initialCatch?.id ?: 0,
-                            lengthCm = lengthText.toDouble(),
+                            lengthCm = lengthCmText.toDouble(),
                             weightKg = weightText.toDoubleOrNull() ?: 0.0,
                             caughtAtMillis = initialCatch?.caughtAtMillis ?: System.currentTimeMillis(),
                             method = method,
@@ -137,6 +148,7 @@ fun CatchFormScreen(
                         method = ""
                         notes = ""
                         wasReleased = false
+                        isSaved = true
                     }
                 } else {
                     errorMessage = error

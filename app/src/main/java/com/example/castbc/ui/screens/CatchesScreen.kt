@@ -2,6 +2,8 @@ package com.example.castbc.ui.screens
 
 import android.util.Log
 import androidx.compose.foundation.layout.Box
+import androidx.compose.foundation.layout.Column
+import androidx.compose.material3.MaterialTheme
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.lazy.LazyColumn
@@ -28,6 +30,8 @@ import com.example.castbc.ui.components.ConfirmDeleteDialog
 fun CatchesScreen(
     catches: List<CatchLog>,
     spots: List<Spot>,
+    anglerName: String,
+    lengthUnit: String,
     onCatchClick: (Int) -> Unit,
     onAddClick: () -> Unit,
     onDelete: (CatchLog) -> Unit
@@ -36,17 +40,26 @@ fun CatchesScreen(
     var pendingDelete by remember { mutableStateOf<CatchLog?>(null) }
 
     Box(modifier = Modifier.fillMaxSize()) {
-        if (catches.isEmpty()) {
+        Column {
             Text(
-                "No catches yet. Tap + to log one.",
-                modifier = Modifier.align(Alignment.Center)
+                if (anglerName.isBlank()) "Your catches" else "$anglerName's catches",
+                style = MaterialTheme.typography.headlineSmall,
+                modifier = Modifier.padding(start = 16.dp, top = 16.dp, end = 16.dp)
             )
-        } else {
+            Text(
+                "${catches.size} logged",
+                style = MaterialTheme.typography.bodySmall,
+                modifier = Modifier.padding(horizontal = 16.dp)
+            )
+            if (catches.isEmpty()) {
+                Text("No catches yet. Tap + to log one.", modifier = Modifier.padding(16.dp))
+            }
             LazyColumn {
                 items(catches, key = { it.id }) { catchLog ->
                     CatchCard(
                         catchLog = catchLog,
                         spotName = spots.find { it.id == catchLog.spotId }?.name ?: "Unknown spot",
+                        lengthUnit = lengthUnit,
                         onClick = { onCatchClick(catchLog.id) },
                         onDeleteClick = { pendingDelete = catchLog }
                     )

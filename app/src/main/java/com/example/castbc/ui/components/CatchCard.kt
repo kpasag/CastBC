@@ -17,14 +17,22 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.unit.dp
 import com.example.castbc.data.CatchLog
+import com.example.castbc.logic.LengthUnits
 import java.text.SimpleDateFormat
 import java.util.Date
 import java.util.Locale
 
 @Composable
-fun CatchCard(catchLog: CatchLog, spotName: String, onClick: () -> Unit, onDeleteClick: () -> Unit) {
+fun CatchCard(
+    catchLog: CatchLog,
+    spotName: String,
+    lengthUnit: String,
+    onClick: () -> Unit,
+    onDeleteClick: () -> Unit
+) {
     val date = SimpleDateFormat("MMM d, yyyy", Locale.getDefault()).format(Date(catchLog.caughtAtMillis))
     val released = if (catchLog.wasReleased) "Released" else "Kept"
+    val weight = if (catchLog.weightKg > 0.0) ", ${catchLog.weightKg} kg" else ""
 
     Card(
         modifier = Modifier
@@ -39,7 +47,10 @@ fun CatchCard(catchLog: CatchLog, spotName: String, onClick: () -> Unit, onDelet
             Column(modifier = Modifier.weight(1f)) {
                 Text(catchLog.species, style = MaterialTheme.typography.titleMedium)
                 Text("$spotName, $date", style = MaterialTheme.typography.bodySmall)
-                Text("${catchLog.lengthCm} cm, $released", style = MaterialTheme.typography.bodySmall)
+                Text(
+                    "${LengthUnits.format(catchLog.lengthCm, lengthUnit)}$weight, $released",
+                    style = MaterialTheme.typography.bodySmall
+                )
             }
             IconButton(onClick = onDeleteClick) {
                 Icon(Icons.Filled.Delete, contentDescription = "Delete catch")
