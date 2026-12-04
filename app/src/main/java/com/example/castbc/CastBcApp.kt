@@ -22,6 +22,7 @@ import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
+import androidx.compose.runtime.rememberCoroutineScope
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.vector.ImageVector
@@ -44,6 +45,7 @@ import com.example.castbc.ui.screens.SettingsScreen
 import com.example.castbc.ui.screens.SpotDetailScreen
 import com.example.castbc.ui.screens.SpotsScreen
 import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.launch
 import kotlinx.coroutines.withContext
 
 data class BottomTab(val route: String, val label: String, val icon: ImageVector);
@@ -152,6 +154,7 @@ fun CastBcApp() {
             ) { entry ->
                 val catchId = entry.arguments?.getInt("catchId") ?: 0
                 var existingCatch by remember { mutableStateOf<CatchLog?>(null) }
+                val scope = rememberCoroutineScope()
 
                 LaunchedEffect(catchId) {
                     if (catchId != 0) {
@@ -163,7 +166,18 @@ fun CastBcApp() {
                     initialCatch = existingCatch,
                     spots = spots,
                     onSave = { catchLog ->
-                        // ===== TODO (you) 5: insert or update with rememberCoroutineScope, popBackStack when editing =====
+                        scope.launch {
+                            withContext(Dispatchers.IO) {
+                                if (catchLog.id == 0 ) {
+                                    db.catchDao().insert(catchLog)
+                                } else {
+                                    db.catchDao().update(catchLog)
+                                }
+                            }
+                            if (catchLog.id != 0) {
+                                navController.popBackStack()
+                            }
+                        }
                         Log.d("*** CastBcApp", "save requested for $catchLog")
                     }
                 )
