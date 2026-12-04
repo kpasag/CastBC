@@ -32,9 +32,11 @@ import androidx.navigation.navArgument
 import androidx.navigation.compose.composable
 import androidx.navigation.compose.currentBackStackEntryAsState
 import androidx.navigation.compose.rememberNavController
+import com.example.castbc.data.CatchLog
 import com.example.castbc.data.DatabaseProvider
 import com.example.castbc.data.Spot
 import com.example.castbc.data.SpotSeeder
+import com.example.castbc.ui.screens.CatchFormScreen
 import com.example.castbc.ui.screens.CatchesScreen
 import com.example.castbc.ui.screens.LearnScreen
 import com.example.castbc.ui.screens.MapScreen
@@ -126,7 +128,46 @@ fun CastBcApp() {
                 Log.d("*** CastBcApp", "opening spot $spotId")
                 SpotDetailScreen(spot = spots.find { it.id == spotId })
             }
-            composable("catches") { CatchesScreen() }
+            composable("catches") {
+                var catches by remember { mutableStateOf<List<CatchLog>>(emptyList()) }
+
+                LaunchedEffect(Unit) {
+                    catches = withContext(Dispatchers.IO) { db.catchDao().getAll() }
+                }
+
+                CatchesScreen(
+                    catches = catches,
+                    spots = spots,
+                    onCatchClick = { id -> navController.navigate("catch/edit/$id") },
+                    onAddClick = { navController.navigate("catch/edit/0") },
+                    onDelete = { catchLog ->
+                        // ===== TODO (you) 6: delete with rememberCoroutineScope, then remove it from catches =====
+                        Log.d("*** CastBcApp", "delete requested for catch ${catchLog.id}")
+                    }
+                )
+            }
+            composable(
+                route = "catch/edit/{catchId}",
+                arguments = listOf(navArgument("catchId") { type = NavType.IntType })
+            ) { entry ->
+                val catchId = entry.arguments?.getInt("catchId") ?: 0
+                var existingCatch by remember { mutableStateOf<CatchLog?>(null) }
+
+                LaunchedEffect(catchId) {
+                    if (catchId != 0) {
+                        existingCatch = withContext(Dispatchers.IO) { db.catchDao().getById(catchId) }
+                    }
+                }
+
+                CatchFormScreen(
+                    initialCatch = existingCatch,
+                    spots = spots,
+                    onSave = { catchLog ->
+                        // ===== TODO (you) 5: insert or update with rememberCoroutineScope, popBackStack when editing =====
+                        Log.d("*** CastBcApp", "save requested for $catchLog")
+                    }
+                )
+            }
             composable("learn") { LearnScreen() }
             composable("settings") { SettingsScreen() }
         }
