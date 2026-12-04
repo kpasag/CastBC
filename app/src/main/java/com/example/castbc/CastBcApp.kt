@@ -37,6 +37,8 @@ import com.example.castbc.data.CatchLog
 import com.example.castbc.data.DatabaseProvider
 import com.example.castbc.data.Spot
 import com.example.castbc.data.SpotSeeder
+import com.example.castbc.network.WeatherApi
+import com.example.castbc.network.WeatherInfo
 import com.example.castbc.ui.screens.CatchFormScreen
 import com.example.castbc.ui.screens.CatchesScreen
 import com.example.castbc.ui.screens.LearnScreen
@@ -127,8 +129,35 @@ fun CastBcApp() {
                 arguments = listOf(navArgument("spotId") { type = NavType.IntType })
             ) { entry ->
                 val spotId = entry.arguments?.getInt("spotId") ?: 0
-                Log.d("*** CastBcApp", "opening spot $spotId")
-                SpotDetailScreen(spot = spots.find { it.id == spotId })
+                val spot = spots.find { it.id == spotId }
+                var weather by remember { mutableStateOf<WeatherInfo?>(null) }
+                var isWeatherLoading by remember { mutableStateOf(false) }
+                var weatherError by remember { mutableStateOf<String?>(null) }
+
+                LaunchedEffect(spot) {
+                    if (spot == null) {
+                        return@LaunchedEffect
+                    }
+                    Log.d("*** CastBcApp", "loading weather for ${spot.name}")
+                    isWeatherLoading = true
+                    weatherError = null
+                    try {
+                        weather = WeatherApi.fetchWeather(spot.latitude, spot.longitude)
+                        Log.d("*** CastBcApp", "weather loaded: $weather")
+                    } catch (e: Exception) {
+                        weatherError = "Could not load the weather. Check your connection."
+                        Log.e("*** CastBcApp", "weather failed", e)
+                    } finally {
+                        isWeatherLoading = false
+                    }
+                }
+
+                SpotDetailScreen(
+                    spot = spot,
+                    weather = weather,
+                    isWeatherLoading = isWeatherLoading,
+                    weatherError = weatherError
+                )
             }
             composable("catches") {
                 var catches by remember { mutableStateOf<List<CatchLog>>(emptyList()) }
