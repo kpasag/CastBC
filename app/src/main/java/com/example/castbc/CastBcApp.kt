@@ -2,73 +2,55 @@ package com.example.castbc
 
 import android.util.Log
 import androidx.compose.foundation.layout.padding
-import androidx.compose.material.icons.Icons
-import androidx.compose.material.icons.automirrored.filled.ArrowBack
-import androidx.compose.material.icons.automirrored.filled.List
-import androidx.compose.material.icons.filled.Info
-import androidx.compose.material.icons.filled.Place
-import androidx.compose.material.icons.filled.Settings
-import androidx.compose.material.icons.filled.Star
-import androidx.compose.material3.ExperimentalMaterial3Api
-import androidx.compose.material3.Icon
-import androidx.compose.material3.IconButton
-import androidx.compose.material3.NavigationBar
-import androidx.compose.material3.NavigationBarItem
 import androidx.compose.material3.Scaffold
-import androidx.compose.material3.Text
-import androidx.compose.material3.TopAppBar
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
+import androidx.compose.runtime.collectAsState
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.rememberCoroutineScope
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Modifier
-import androidx.compose.ui.graphics.vector.ImageVector
 import androidx.compose.ui.platform.LocalContext
 import androidx.navigation.NavType
 import androidx.navigation.compose.NavHost
-import androidx.navigation.navArgument
 import androidx.navigation.compose.composable
 import androidx.navigation.compose.currentBackStackEntryAsState
 import androidx.navigation.compose.rememberNavController
-import com.example.castbc.data.CatchLog
+import androidx.navigation.navArgument
 import com.example.castbc.data.DatabaseProvider
+import com.example.castbc.data.SettingsRepository
 import com.example.castbc.data.Spot
 import com.example.castbc.data.SpotSeeder
-import com.example.castbc.network.FishObservationApi
-import com.example.castbc.network.WeatherApi
-import com.example.castbc.network.WeatherInfo
-import com.example.castbc.ui.screens.CatchFormScreen
-import com.example.castbc.ui.screens.CatchesScreen
+import com.example.castbc.logic.LengthUnits
+import com.example.castbc.ui.navigation.CastBcBottomBar
+import com.example.castbc.ui.navigation.CastBcTopBar
+import com.example.castbc.ui.navigation.Routes
+import com.example.castbc.ui.navigation.bottomTabs
+import com.example.castbc.ui.routes.CatchFormRoute
+import com.example.castbc.ui.routes.CatchesRoute
+import com.example.castbc.ui.routes.SpotDetailRoute
 import com.example.castbc.ui.screens.LearnScreen
 import com.example.castbc.ui.screens.MapScreen
 import com.example.castbc.ui.screens.SettingsScreen
-import com.example.castbc.ui.screens.SpotDetailScreen
 import com.example.castbc.ui.screens.SpotsScreen
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.withContext
 
-data class BottomTab(val route: String, val label: String, val icon: ImageVector);
-
-private val bottomTabs = listOf(
-    BottomTab("map", "Map", Icons.Filled.Place),
-    BottomTab("spots", "Spots", Icons.AutoMirrored.Filled.List),
-    BottomTab("catches", "Catches", Icons.Filled.Star),
-    BottomTab("learn", "Learn", Icons.Filled.Info)
-);
-
-@OptIn(ExperimentalMaterial3Api::class)
 @Composable
-fun CastBcApp() {
-    val navController = rememberNavController();
-    val backStackEntry by navController.currentBackStackEntryAsState();
-    val currentRoute = backStackEntry?.destination?.route;
+fun CastBcApp(settings: SettingsRepository) {
+    val navController = rememberNavController()
+    val backStackEntry by navController.currentBackStackEntryAsState()
+    val currentRoute = backStackEntry?.destination?.route
     val isTabRoute = bottomTabs.any { it.route == currentRoute }
     val context = LocalContext.current
     val db = remember { DatabaseProvider.getDatabase(context) }
+    val scope = rememberCoroutineScope()
+
+    val anglerName by settings.anglerNameFlow.collectAsState(initial = "")
+    val lengthUnit by settings.lengthUnitFlow.collectAsState(initial = LengthUnits.CM)
     var spots by remember { mutableStateOf<List<Spot>>(emptyList()) }
 
     LaunchedEffect(Unit) {
@@ -78,174 +60,100 @@ fun CastBcApp() {
         }
     }
 
+    val toggleFavourite: (Spot) -> Unit = { spot ->
+        scope.launch {
+            val updated = spot.copy(isFavourite = !spot.isFavourite)
+            withContext(Dispatchers.IO) { db.spotDao().update(updated) }
+            spots = spots.map { if (it.id == updated.id) updated else it }
+            Log.d("*** CastBcApp", "${updated.name} favourite = ${updated.isFavourite}")
+        }
+    }
+
     Scaffold(
-        topBar = { TopAppBar(
-            title = { Text("CastBC") },
-            navigationIcon = {
-                if (!isTabRoute) {
-                    IconButton(onClick = { navController.popBackStack() }) {
-                        Icon(Icons.AutoMirrored.Filled.ArrowBack, contentDescription = "Back")
-                    }
-                }
-            },
-            actions = {
-                if (isTabRoute) {
-                    IconButton(onClick = { navController.navigate("settings")}) {
-                        Icon(Icons.Filled.Settings, contentDescription = "Settings")
-                    }
-                }
-            }
-        ) },
+        topBar = {
+            CastBcTopBar(
+                currentRoute = currentRoute,
+                isTabRoute = isTabRoute,
+                onBack = { navController.popBackStack() },
+                onSettings = { navController.navigate(Routes.SETTINGS) }
+            )
+        },
         bottomBar = {
-            NavigationBar {
-                bottomTabs.forEach { tab ->
-                    NavigationBarItem(
-                        selected = currentRoute == tab.route,
-                        onClick = {
-                            navController.navigate(tab.route) {
-                                popUpTo(navController.graph.startDestinationId)
-                                launchSingleTop = true
-                            }
-                        },
-                        icon = { Icon(tab.icon, contentDescription = tab.label) },
-                        label = {Text(tab.label)}
-                    )
+            CastBcBottomBar(
+                currentRoute = currentRoute,
+                onTabSelected = { route ->
+                    navController.navigate(route) {
+                        popUpTo(navController.graph.startDestinationId)
+                        launchSingleTop = true
+                    }
                 }
-            }
+            )
         }
     ) { innerPadding ->
         NavHost(
             navController = navController,
-            startDestination = "map",
+            startDestination = Routes.MAP,
             modifier = Modifier.padding(innerPadding)
         ) {
-            composable("map") { MapScreen()}
-            composable("spots") {
+            composable(Routes.MAP) {
+                MapScreen(spots = spots, onSpotClick = { id -> navController.navigate(Routes.spotDetail(id)) })
+            }
+            composable(Routes.SPOTS) {
                 SpotsScreen(
                     spots = spots,
-                    onSpotClick = { id -> navController.navigate("spot/$id") }
-                ) }
-            composable(
-                route = "spot/{spotId}",
-                arguments = listOf(navArgument("spotId") { type = NavType.IntType })
-            ) { entry ->
-                val spotId = entry.arguments?.getInt("spotId") ?: 0
-                val spot = spots.find { it.id == spotId }
-                var weather by remember { mutableStateOf<WeatherInfo?>(null) }
-                var isWeatherLoading by remember { mutableStateOf(false) }
-                var weatherError by remember { mutableStateOf<String?>(null) }
-
-                LaunchedEffect(spot) {
-                    if (spot == null) {
-                        return@LaunchedEffect
-                    }
-                    Log.d("*** CastBcApp", "loading weather for ${spot.name}")
-                    isWeatherLoading = true
-                    weatherError = null
-                    try {
-                        weather = WeatherApi.fetchWeather(spot.latitude, spot.longitude)
-                        Log.d("*** CastBcApp", "weather loaded: $weather")
-                    } catch (e: Exception) {
-                        weatherError = "Could not load the weather. Check your connection."
-                        Log.e("*** CastBcApp", "weather failed", e)
-                    } finally {
-                        isWeatherLoading = false
-                    }
-                }
-
-                var recordedSpecies by remember { mutableStateOf<List<String>>(emptyList()) }
-                var isSpeciesLoading by remember { mutableStateOf(false) }
-                var speciesError by remember { mutableStateOf<String?>(null) }
-
-                LaunchedEffect(spot) {
-                    if (spot == null || spot.gazettedName.isBlank()) {
-                        return@LaunchedEffect
-                    }
-                    isSpeciesLoading = true
-                    speciesError = null
-                    try {
-                        val observations = FishObservationApi.fetchObservations(spot.gazettedName)
-                        Log.d("*** CastBcApp", "${observations.size} fish observations for ${spot.gazettedName}")
-                        recordedSpecies = FishObservationApi.distinctSpecies(observations)
-                    } catch (e: Exception) {
-                        speciesError = "Could not load fish records. Check your connection."
-                        Log.e("*** CastBcApp", "fish observations failed", e)
-                    } finally {
-                        isSpeciesLoading = false
-                    }
-                }
-
-                SpotDetailScreen(
-                    spot = spot,
-                    weather = weather,
-                    isWeatherLoading = isWeatherLoading,
-                    weatherError = weatherError,
-                    recordedSpecies = recordedSpecies,
-                    isSpeciesLoading = isSpeciesLoading,
-                    speciesError = speciesError
-                )
-            }
-            composable("catches") {
-                var catches by remember { mutableStateOf<List<CatchLog>>(emptyList()) }
-                val scope = rememberCoroutineScope()
-
-                LaunchedEffect(Unit) {
-                    catches = withContext(Dispatchers.IO) { db.catchDao().getAll() }
-                }
-
-                CatchesScreen(
-                    catches = catches,
-                    spots = spots,
-                    onCatchClick = { id -> navController.navigate("catch/edit/$id") },
-                    onAddClick = { navController.navigate("catch/edit/0") },
-                    onDelete = { catchLog ->
-                        scope.launch {
-                            withContext(Dispatchers.IO) {
-                                db.catchDao().delete(catchLog)
-                            }
-                            catches = catches - catchLog
-                        }
-                        Log.d("*** CastBcApp", "delete requested for catch ${catchLog.id}")
-                    }
+                    onSpotClick = { id -> navController.navigate(Routes.spotDetail(id)) },
+                    onSpotLongClick = toggleFavourite
                 )
             }
             composable(
-                route = "catch/edit/{catchId}",
-                arguments = listOf(navArgument("catchId") { type = NavType.IntType })
+                route = Routes.SPOT_DETAIL,
+                arguments = listOf(navArgument(Routes.SPOT_ID_ARG) { type = NavType.IntType })
             ) { entry ->
-                val catchId = entry.arguments?.getInt("catchId") ?: 0
-                var existingCatch by remember { mutableStateOf<CatchLog?>(null) }
-                val scope = rememberCoroutineScope()
-
-                LaunchedEffect(catchId) {
-                    if (catchId != 0) {
-                        existingCatch = withContext(Dispatchers.IO) { db.catchDao().getById(catchId) }
-                    }
-                }
-
-                CatchFormScreen(
-                    initialCatch = existingCatch,
-                    spots = spots,
-                    onSave = { catchLog ->
-                        scope.launch {
-                            withContext(Dispatchers.IO) {
-                                if (catchLog.id == 0 ) {
-                                    db.catchDao().insert(catchLog)
-                                } else {
-                                    db.catchDao().update(catchLog)
-                                }
-                            }
-                            if (catchLog.id != 0) {
-                                navController.popBackStack()
-                            }
-                        }
-                        Log.d("*** CastBcApp", "save requested for $catchLog")
-                    }
+                val spotId = entry.arguments?.getInt(Routes.SPOT_ID_ARG) ?: Routes.NO_SPOT_ID
+                SpotDetailRoute(
+                    spot = spots.find { it.id == spotId },
+                    onToggleFavourite = toggleFavourite,
+                    onLogCatch = { id -> navController.navigate(Routes.catchForm(Routes.NEW_CATCH_ID, id)) }
                 )
             }
-            composable("learn") { LearnScreen() }
-            composable("settings") { SettingsScreen() }
+            composable(Routes.CATCHES) {
+                CatchesRoute(
+                    catchDao = db.catchDao(),
+                    spots = spots,
+                    anglerName = anglerName,
+                    lengthUnit = lengthUnit,
+                    onCatchClick = { id -> navController.navigate(Routes.catchForm(id)) },
+                    onAddClick = { navController.navigate(Routes.catchForm(Routes.NEW_CATCH_ID)) }
+                )
+            }
+            composable(
+                route = Routes.CATCH_FORM,
+                arguments = listOf(
+                    navArgument(Routes.CATCH_ID_ARG) { type = NavType.IntType },
+                    navArgument(Routes.SPOT_ID_ARG) {
+                        type = NavType.IntType
+                        defaultValue = Routes.NO_SPOT_ID
+                    }
+                )
+            ) { entry ->
+                CatchFormRoute(
+                    catchDao = db.catchDao(),
+                    catchId = entry.arguments?.getInt(Routes.CATCH_ID_ARG) ?: Routes.NEW_CATCH_ID,
+                    initialSpotId = entry.arguments?.getInt(Routes.SPOT_ID_ARG) ?: Routes.NO_SPOT_ID,
+                    spots = spots,
+                    lengthUnit = lengthUnit,
+                    onEditSaved = { navController.popBackStack() }
+                )
+            }
+            composable(Routes.LEARN) { LearnScreen() }
+            composable(Routes.SETTINGS) {
+                SettingsScreen(
+                    anglerName = anglerName,
+                    lengthUnit = lengthUnit,
+                    onSaveName = { name -> scope.launch { settings.saveAnglerName(name) } },
+                    onUnitSelected = { unit -> scope.launch { settings.saveLengthUnit(unit) } }
+                )
+            }
         }
-
     }
 }
