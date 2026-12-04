@@ -8,6 +8,7 @@ import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.text.KeyboardOptions
 import androidx.compose.foundation.verticalScroll
+import androidx.compose.material3.Button
 import androidx.compose.material3.Checkbox
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.OutlinedTextField
@@ -24,6 +25,7 @@ import androidx.compose.ui.text.input.KeyboardType
 import androidx.compose.ui.unit.dp
 import com.example.castbc.data.CatchLog
 import com.example.castbc.data.Spot
+import com.example.castbc.logic.CatchValidator
 import com.example.castbc.ui.components.SpeciesRadioList
 import com.example.castbc.ui.components.SpotPicker
 
@@ -85,7 +87,7 @@ fun CatchFormScreen(
             value = notes,
             onValueChange = { notes = it },
             label = { Text("Notes")},
-            singleLine = true,
+            minLines = 3,
             modifier = Modifier.fillMaxWidth()
         )
 
@@ -99,5 +101,39 @@ fun CatchFormScreen(
         }
 
         // ===== TODO (you) 4: Save Button: validate with CatchValidator, call onSave, clear if new =====
+        Button(
+            onClick = {
+                val error = CatchValidator.validate(species, spotId, lengthText, weightText)
+                if ( error == null) {
+                    errorMessage = null;
+                    onSave(
+                        CatchLog(
+                            id = initialCatch?.id ?: 0,
+                            lengthCm = lengthText.toDouble(),
+                            weightKg = weightText.toDoubleOrNull() ?: 0.0,
+                            caughtAtMillis = initialCatch?.caughtAtMillis ?: System.currentTimeMillis(),
+                            method = method,
+                            species = species,
+                            wasReleased = wasReleased,
+                            notes = notes,
+                            spotId = spotId
+
+                        )
+                    )
+                    if (initialCatch == null) {
+                        species = ""
+                        lengthText = ""
+                        weightText = ""
+                        method = ""
+                        notes = ""
+                        wasReleased = false
+                    }
+                } else {
+                    errorMessage = error
+                }
+            }
+        ) {
+            Text("Saved")
+        }
     }
 }
