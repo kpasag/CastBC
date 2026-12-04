@@ -1,18 +1,35 @@
-*.iml
-.gradle
-/local.properties
-/.idea/caches
-/.idea/libraries
-/.idea/modules.xml
-/.idea/workspace.xml
-/.idea/navEditor.xml
-/.idea/assetWizardSettings.xml
-.DS_Store
-/build
-/captures
-.externalNativeBuild
-.cxx
-local.properties
+# Gradle and build output
+.gradle/
+build/
+/app/build/
+.kotlin/
+.externalNativeBuild/
+.cxx/
+/captures/
 
-# Claude Code personal settings
+# Android Studio / IntelliJ (machine-specific settings)
+.idea/
+*.iml
+.navigation/
+
+# Local machine paths and secrets (never commit)
+local.properties
+secrets.properties
+*.jks
+*.keystore
+google-services.json
+
+# Packaged app output
+*.apk
+*.aab
+*.ap_
+*.dex
+output-metadata.json
+
+# Logs and OS files
+*.log
+.DS_Store
+Thumbs.db
+
+# Claude Code personal settings (the shared .claude/settings.json stays in the repo)
 .claude/settings.local.json
