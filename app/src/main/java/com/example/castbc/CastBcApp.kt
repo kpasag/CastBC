@@ -37,6 +37,7 @@ import com.example.castbc.data.CatchLog
 import com.example.castbc.data.DatabaseProvider
 import com.example.castbc.data.Spot
 import com.example.castbc.data.SpotSeeder
+import com.example.castbc.network.FishObservationApi
 import com.example.castbc.network.WeatherApi
 import com.example.castbc.network.WeatherInfo
 import com.example.castbc.ui.screens.CatchFormScreen
@@ -152,11 +153,36 @@ fun CastBcApp() {
                     }
                 }
 
+                var recordedSpecies by remember { mutableStateOf<List<String>>(emptyList()) }
+                var isSpeciesLoading by remember { mutableStateOf(false) }
+                var speciesError by remember { mutableStateOf<String?>(null) }
+
+                LaunchedEffect(spot) {
+                    if (spot == null || spot.gazettedName.isBlank()) {
+                        return@LaunchedEffect
+                    }
+                    isSpeciesLoading = true
+                    speciesError = null
+                    try {
+                        val observations = FishObservationApi.fetchObservations(spot.gazettedName)
+                        Log.d("*** CastBcApp", "${observations.size} fish observations for ${spot.gazettedName}")
+                        recordedSpecies = FishObservationApi.distinctSpecies(observations)
+                    } catch (e: Exception) {
+                        speciesError = "Could not load fish records. Check your connection."
+                        Log.e("*** CastBcApp", "fish observations failed", e)
+                    } finally {
+                        isSpeciesLoading = false
+                    }
+                }
+
                 SpotDetailScreen(
                     spot = spot,
                     weather = weather,
                     isWeatherLoading = isWeatherLoading,
-                    weatherError = weatherError
+                    weatherError = weatherError,
+                    recordedSpecies = recordedSpecies,
+                    isSpeciesLoading = isSpeciesLoading,
+                    speciesError = speciesError
                 )
             }
             composable("catches") {
