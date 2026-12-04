@@ -132,6 +132,7 @@ fun CastBcApp() {
             }
             composable("catches") {
                 var catches by remember { mutableStateOf<List<CatchLog>>(emptyList()) }
+                val scope = rememberCoroutineScope()
 
                 LaunchedEffect(Unit) {
                     catches = withContext(Dispatchers.IO) { db.catchDao().getAll() }
@@ -143,7 +144,12 @@ fun CastBcApp() {
                     onCatchClick = { id -> navController.navigate("catch/edit/$id") },
                     onAddClick = { navController.navigate("catch/edit/0") },
                     onDelete = { catchLog ->
-                        // ===== TODO (you) 6: delete with rememberCoroutineScope, then remove it from catches =====
+                        scope.launch {
+                            withContext(Dispatchers.IO) {
+                                db.catchDao().delete(catchLog)
+                            }
+                            catches = catches - catchLog
+                        }
                         Log.d("*** CastBcApp", "delete requested for catch ${catchLog.id}")
                     }
                 )
