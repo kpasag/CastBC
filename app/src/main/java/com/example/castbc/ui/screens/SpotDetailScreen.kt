@@ -11,10 +11,17 @@ import androidx.compose.runtime.Composable
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.unit.dp
 import com.example.castbc.data.Spot
+import com.example.castbc.network.WeatherInfo
 import com.example.castbc.ui.components.LicenceCard
+import com.example.castbc.ui.components.WeatherCard
 
 @Composable
-fun SpotDetailScreen(spot: Spot?) {
+fun SpotDetailScreen(
+    spot: Spot?,
+    weather: WeatherInfo? = null,
+    isWeatherLoading: Boolean = false,
+    weatherError: String? = null
+) {
     Log.d("*** SpotDetailScreen", "composed, spot = ${spot?.id}")
 
     if (spot == null) {
@@ -29,6 +36,7 @@ fun SpotDetailScreen(spot: Spot?) {
     ) {
         Text(spot.name, style = MaterialTheme.typography.headlineSmall)
         LicenceCard(waterType = spot.waterType)
+        WeatherCard(weather = weather, isLoading = isWeatherLoading, errorMessage = weatherError)
         DetailRow(label = "Common species", value = spot.commonSpecies)
         DetailRow(label = "Best seasons", value = spot.bestSeasons)
         DetailRow(label = "Best time of day", value = spot.bestTimeOfDay)
