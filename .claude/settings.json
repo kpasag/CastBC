@@ -1,0 +1,16 @@
+{
+  "permissions": {
+    "deny": [
+      "Read(**/LicenceRulesTest.kt)",
+      "Edit(**/LicenceRulesTest.kt)",
+      "Write(**/LicenceRulesTest.kt)",
+      "Read(**/CatchFormUiTest.kt)",
+      "Edit(**/CatchFormUiTest.kt)",
+      "Write(**/CatchFormUiTest.kt)",
+      "Edit(.aiexclude)",
+      "Write(.aiexclude)",
+      "Read(local.properties)",
+      "Read(secrets.properties)"
+    ]
+  }
+}

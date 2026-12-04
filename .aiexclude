@@ -1,0 +1,9 @@
+# Files the AI agent may not read or modify.
+
+# Protected tests (critical app behaviour)
+app/src/test/java/com/example/castbc/logic/LicenceRulesTest.kt
+app/src/androidTest/java/com/example/castbc/ui/CatchFormUiTest.kt
+
+# Local machine settings and secrets
+local.properties
+secrets.properties
