@@ -1,5 +1,8 @@
 package com.example.castbc.network
 
+import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.withContext
+import org.json.JSONObject
 import java.net.URLEncoder
 
 object FishObservationApi {
@@ -14,14 +17,29 @@ object FishObservationApi {
     }
 
     suspend fun fetchObservations(gazettedName: String): List<Map<String, Any?>> {
-        // ===== TODO (you) 9: get the text with NetworkClient.getText(buildUrl(gazettedName)),
-        // then turn each feature's "properties" object into a Map<String, Any?> =====
-        return emptyList()
+        val body = NetworkClient.getText(buildUrl(gazettedName))
+        return parseObservations(body)
     }
 
-    suspend fun distinctSpecies(observations: List<Map<String, Any?>>): List<String> {
-        // ===== TODO (you) 10: on Dispatchers.Default, read "SPECIES_NAME" from each map,
-        // drop nulls, remove duplicates and sort =====
-        return emptyList()
+    fun parseObservations(body: String): List<Map<String, Any?>> {
+        val features = JSONObject(body).getJSONArray("features")
+        val observations = mutableListOf<Map<String, Any?>>()
+        for (i in 0 until features.length()) {
+            val properties = features.getJSONObject(i).getJSONObject("properties")
+            val observation = mutableMapOf<String, Any?>()
+            for (key in properties.keys()) {
+                observation[key] = if (properties.isNull(key)) null else properties.get(key)
+            }
+            observations.add(observation)
+        }
+        return observations
     }
+
+    suspend fun distinctSpecies(observations: List<Map<String, Any?>>): List<String> =
+        withContext(Dispatchers.Default) {
+            observations
+                .mapNotNull { it["SPECIES_NAME"] as? String }
+                .distinct()
+                .sorted()
+        }
 }
