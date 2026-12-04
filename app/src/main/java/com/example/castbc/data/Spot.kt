@@ -14,5 +14,11 @@ data class Spot(
     val bestTimeOfDay: String,
     val isStocked: Boolean,
     val tips: String,
-    val isFavourite: Boolean = false
+    val isFavourite: Boolean = false,
+    val gazettedName: String = "",
+    val latitude: Double = 0.0,
+    val longitude: Double = 0.0,
+    val boundaryNote: String = "",
+    val tideStationCode: String = "",
+    val officialLink: String = ""
 )
