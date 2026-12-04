@@ -16,7 +16,6 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.tooling.preview.Preview
 import androidx.compose.ui.unit.dp
 import com.example.castbc.data.Spot
-import com.example.castbc.data.sampleSpots
 
 @Composable
 fun SpotCard(spot: Spot, onClick: () -> Unit) {
@@ -37,10 +36,4 @@ fun SpotCard(spot: Spot, onClick: () -> Unit) {
             Text(spot.waterType.name)
         }
     }
-}
-
-@Preview
-@Composable
-fun SpotCardPreview() {
-    SpotCard(sampleSpots[0], onClick = {})
 }

@@ -18,22 +18,31 @@ import androidx.compose.material3.Scaffold
 import androidx.compose.material3.Text
 import androidx.compose.material3.TopAppBar
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.remember
+import androidx.compose.runtime.setValue
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.vector.ImageVector
+import androidx.compose.ui.platform.LocalContext
 import androidx.navigation.NavType
 import androidx.navigation.compose.NavHost
 import androidx.navigation.navArgument
 import androidx.navigation.compose.composable
 import androidx.navigation.compose.currentBackStackEntryAsState
 import androidx.navigation.compose.rememberNavController
-import com.example.castbc.data.sampleSpots
+import com.example.castbc.data.DatabaseProvider
+import com.example.castbc.data.Spot
+import com.example.castbc.data.SpotSeeder
 import com.example.castbc.ui.screens.CatchesScreen
 import com.example.castbc.ui.screens.LearnScreen
 import com.example.castbc.ui.screens.MapScreen
 import com.example.castbc.ui.screens.SettingsScreen
 import com.example.castbc.ui.screens.SpotDetailScreen
 import com.example.castbc.ui.screens.SpotsScreen
+import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.withContext
 
 data class BottomTab(val route: String, val label: String, val icon: ImageVector);
 
@@ -51,6 +60,16 @@ fun CastBcApp() {
     val backStackEntry by navController.currentBackStackEntryAsState();
     val currentRoute = backStackEntry?.destination?.route;
     val isTabRoute = bottomTabs.any { it.route == currentRoute }
+    val context = LocalContext.current
+    val db = remember { DatabaseProvider.getDatabase(context) }
+    var spots by remember { mutableStateOf<List<Spot>>(emptyList()) }
+
+    LaunchedEffect(Unit) {
+        spots = withContext(Dispatchers.IO) {
+            SpotSeeder.seedIfEmpty(context, db.spotDao())
+            db.spotDao().getAll()
+        }
+    }
 
     Scaffold(
         topBar = { TopAppBar(
@@ -96,7 +115,7 @@ fun CastBcApp() {
             composable("map") { MapScreen()}
             composable("spots") {
                 SpotsScreen(
-                    spots = sampleSpots,
+                    spots = spots,
                     onSpotClick = { id -> navController.navigate("spot/$id") }
                 ) }
             composable(
@@ -105,7 +124,7 @@ fun CastBcApp() {
             ) { entry ->
                 val spotId = entry.arguments?.getInt("spotId") ?: 0
                 Log.d("*** CastBcApp", "opening spot $spotId")
-                SpotDetailScreen(spot = sampleSpots.find { it.id == spotId })
+                SpotDetailScreen(spot = spots.find { it.id == spotId })
             }
             composable("catches") { CatchesScreen() }
             composable("learn") { LearnScreen() }
